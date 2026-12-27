@@ -337,16 +337,50 @@ async function doAuth(){
   if(authMode==='up'){
     if(!name){$('a-err').textContent='Ingresá tu nombre';return;}
     if(pass.length<6){$('a-err').textContent='La contraseña debe tener al menos 6 caracteres';return;}
+    forceClaim=true;
     const{data,error}=await sb.auth.signUp({email,password:pass,options:{data:{nombre:name}}});
-    if(error){$('a-err').textContent=error.message;return;}
+    if(error){forceClaim=false;$('a-err').textContent=error.message;return;}
+    if(!data.session){forceClaim=false;}
     if(!data.session){$('a-err').textContent='Cuenta creada. Revisá tu email para confirmarla y luego ingresá.';authTab('in');$('a-err').style.color='var(--ok)';return;}
   }else{
+    forceClaim=true;
     const{error}=await sb.auth.signInWithPassword({email,password:pass});
+    if(error)forceClaim=false;
     if(error){$('a-err').style.color='';$('a-err').textContent=error.message==='Invalid login credentials'?'Email o contraseña incorrectos':error.message;}
   }
 }
 async function logout(){await sb.auth.signOut();}
 const uname=()=>(S.user&&S.user.user_metadata&&S.user.user_metadata.nombre)||(S.user&&S.user.email)||'';
+
+/* ========== Sesión única por usuario ========== */
+let forceClaim=false,gateP=null,sessTimer=null;
+const sidKey=()=>'sc_sid:'+(S.user?S.user.id:'');
+const newSid=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2);
+async function claimSession(){
+  const sid=newSid();try{localStorage.setItem(sidKey(),sid);}catch(e){}
+  await sb.from('sc_sessions').upsert({user_id:S.user.id,sid,updated_at:new Date().toISOString()});
+}
+async function doGate(){
+  if(!S.user)return true;
+  if(forceClaim){forceClaim=false;await claimSession();return true;}
+  let sid=null;try{sid=localStorage.getItem(sidKey());}catch(e){}
+  const{data,error}=await sb.from('sc_sessions').select('sid').eq('user_id',S.user.id).maybeSingle();
+  if(error)return true;
+  if(!data||!sid){await claimSession();return true;}
+  if(data.sid!==sid){
+    gateP=null;clearInterval(sessTimer);sessTimer=null;
+    await sb.auth.signOut();
+    setTimeout(()=>{const e=$('a-err');if(e){e.style.color='';e.textContent='Tu cuenta se abrió en otro dispositivo. Cada usuario puede tener una sola sesión activa.';}},300);
+    return false;
+  }
+  return true;
+}
+function sessionGate(){gateP=(gateP||Promise.resolve()).then(doGate,doGate);return gateP;}
+function startSessionWatch(){
+  if(sessTimer)return;
+  sessTimer=setInterval(()=>{if(S.user)sessionGate();},20000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.user)sessionGate();});
+}
 
 /* ========== Clubes ========== */
 async function createOrg(){
@@ -364,6 +398,8 @@ async function joinOrg(){
 
 /* ========== Carga de datos ========== */
 async function boot(){
+  if(!(await sessionGate()))return;
+  startSessionWatch();
   let q=await sb.from('sc_members').select('*, sc_orgs(id,nombre,codigo,plan)').eq('user_id',S.user.id);
   if(q.error&&/plan/i.test(q.error.message||''))q=await sb.from('sc_members').select('*, sc_orgs(id,nombre,codigo)').eq('user_id',S.user.id);
   const{data:ms,error}=q;
@@ -871,7 +907,7 @@ const CONTACT_URL='';
 const PLANES={
  free:{n:'Gratis',m:0,y:0,scouts:1,jugadores:28,videos:6,comparar:false,pdfLimpio:false,desc:'Para probar la plataforma'},
  pro:{n:'Pro',m:30000,y:300000,scouts:1,jugadores:330,videos:110,comparar:true,pdfLimpio:true,desc:'Para el scout independiente'},
- club:{n:'Club',m:65000,y:650000,scouts:5,jugadores:2200,videos:1100,comparar:true,pdfLimpio:true,rec:true,desc:'Para clubes y equipos de trabajo'},
+ club:{n:'Club',m:65000,y:650000,scouts:5,jugadores:Infinity,videos:Infinity,comparar:true,pdfLimpio:true,rec:true,desc:'Para clubes y equipos de trabajo'},
  elite:{n:'A medida',m:200000,y:2000000,hide:true,scouts:15,jugadores:Infinity,videos:Infinity,comparar:true,pdfLimpio:true,soporte:true,desc:'Plan a medida para clubes grandes'}
 };
 let planBill='m';
