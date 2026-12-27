@@ -779,8 +779,8 @@ function playerAttrs(pid,perfil,mode){
   return out;
 }
 function countRep(pid,perfil){return S.reports.filter(r=>r.player_id===pid&&r.perfil===perfil&&r.atributos&&Object.keys(r.atributos).length).length;}
-function baseAttrs(perfil){
-  const lst=S.players.map(p=>playerAttrs(p.id,perfil,'avg')).filter(Boolean);
+function baseAttrs(perfil,pred){
+  const lst=S.players.filter(p=>!pred||pred(p)).map(p=>playerAttrs(p.id,perfil,'avg')).filter(Boolean);
   if(!lst.length)return null;
   const out={};
   PERFILES[perfil].a.forEach(a=>{const xs=lst.map(x=>x[a[0]]).filter(v=>v!=null);if(xs.length)out[a[0]]=xs.reduce((s,v)=>s+v,0)/xs.length;});
@@ -792,21 +792,24 @@ function playerRadarTab(p){
   return perfiles.map(pf=>{
     const n=countRep(p.id,pf),series=[{name:'Promedio ('+n+' informe'+(n>1?'s':'')+')',vals:playerAttrs(p.id,pf,'avg'),color:RCOLORS[0]}];
     if(n>1)series.push({name:'Último informe',vals:playerAttrs(p.id,pf,'last'),color:RCOLORS[1]});
-    return'<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><b>'+esc(PERFILES[pf].n)+'</b><button class="btn btn-ghost btn-sm" onclick="goCompare(\''+pf+'\',\''+p.id+'\')">Comparar con otros jugadores</button></div>'+radarSvg(series,pf,340)+radarLegend(series)+'</div>';
+    return'<div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><b>'+esc(PERFILES[pf].n)+'</b><span class="row" style="gap:6px"><button class="btn btn-ghost btn-sm" onclick="goCompare(\''+pf+'\',\''+p.id+'\')">Comparar con otros jugadores</button><button class="btn btn-ghost btn-sm" onclick="playerOpinion(\''+p.id+'\',\''+pf+'\')">💬 Opinión</button></span></div>'+radarSvg(series,pf,340)+radarLegend(series)+'</div>';
   }).join('');
 }
 
 /* ========== COMPARADOR ========== */
-let cmp={perfil:'DFC',ids:['','','',''],mode:'avg',base:true};
-function goCompare(perfil,pid){cmp.perfil=perfil;cmp.ids=[pid,'','',''];closeModal();go('comparar');}
-function cmpSet(k,v,i){if(k==='id')cmp.ids[i]=v;else if(k==='perfil'){cmp.perfil=v;cmp.ids=['','','',''];}else cmp[k]=v;vComparar();}
+let cmp={perfil:'DFC',div:'',ids:['','','',''],mode:'avg',base:true};
+function goCompare(perfil,pid){const pl=S.players.find(x=>x.id===pid);cmp.perfil=perfil;cmp.div=(pl&&pl.division)||'';cmp.ids=[pid,'','',''];closeModal();go('comparar');}
+function cmpSet(k,v,i){if(k==='id')cmp.ids[i]=v;else if(k==='perfil'){cmp.perfil=v;cmp.div='';cmp.ids=['','','',''];}else if(k==='div'){cmp.div=v;cmp.ids=['','','',''];}else cmp[k]=v;vComparar();}
 function vComparar(){
   if(!planOf().comparar){$('main').innerHTML=head('Comparar radares')+'<div class="card empty"><div style="font-size:2rem">📡</div><p style="margin:8px 0 14px">El comparador de radares está disponible desde el plan <b>Pro</b>.</p><button class="btn" onclick="go(\'plan\')">Ver planes</button></div>';return;}
   const pf=cmp.perfil,P=PERFILES[pf];
-  const avail=S.players.filter(p=>countRep(p.id,pf)>0);
+  const inPos=p=>POS_PERFIL[p.posicion]===pf&&countRep(p.id,pf)>0;
+  const divs=[...new Set(S.players.filter(inPos).map(p=>p.division).filter(Boolean))];
+  if(!divs.includes(cmp.div)){cmp.div=divs[0]||'';cmp.ids=['','','',''];}
+  const avail=S.players.filter(p=>inPos(p)&&p.division===cmp.div);
   const series=[];
   cmp.ids.forEach((id,i)=>{if(!id)return;const v=playerAttrs(id,pf,cmp.mode);if(v)series.push({name:pname(id),vals:v,color:RCOLORS[i]});});
-  if(cmp.base){const b=baseAttrs(pf);if(b)series.push({name:'Promedio de la base',vals:b,color:'#64748b',dash:1});}
+  if(cmp.base){const b=baseAttrs(pf,groupPred(pf,cmp.div));if(b)series.push({name:'Promedio de la división (misma posición)',vals:b,color:'#64748b',dash:1});}
   const sel=i=>'<select onchange="cmpSet(\'id\',this.value,'+i+')"><option value="">Jugador '+(i+1)+'...</option>'+avail.map(p=>'<option value="'+p.id+'"'+(cmp.ids[i]===p.id?' selected':'')+'>'+esc(p.nombre)+' ('+countRep(p.id,pf)+')</option>').join('')+'</select>';
   const avg=(s,t)=>{const xs=P.a.filter(a=>a[1]===t&&s.vals[a[0]]!=null).map(a=>s.vals[a[0]]);return xs.length?(xs.reduce((a,b)=>a+b,0)/xs.length).toFixed(1):'-';};
   let table='';
@@ -815,9 +818,58 @@ function vComparar(){
     P.a.map(a=>{const vals=series.map(s=>s.vals[a[0]]);const mx=Math.max(...vals.filter(v=>v!=null),-1);return'<tr><td><span style="color:'+(a[1]==='T'?'#1d4ed8':'#c2410c')+'">●</span> '+esc(a[0])+'</td>'+vals.map((v,i)=>'<td style="'+(v!=null&&v===mx&&series.length>1?'font-weight:800;color:var(--ok)':'')+'">'+(v!=null?Number(v).toFixed(1):'-')+'</td>').join('')+'</tr>';}).join('')+
     '<tr style="background:var(--bg)"><td><b>Promedio técnico</b></td>'+series.map(s=>'<td><b>'+avg(s,'T')+'</b></td>').join('')+'</tr><tr style="background:var(--bg)"><td><b>Promedio táctico</b></td>'+series.map(s=>'<td><b>'+avg(s,'X')+'</b></td>').join('')+'</tr></table>';
   }
-  $('main').innerHTML=head('Comparar radares')+
-  '<div class="card" style="margin-bottom:14px"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))"><div><label>Perfil / posición</label><select onchange="cmpSet(\'perfil\',this.value)">'+optsHtml(perfilOpts(),pf)+'</select></div><div><label>Valor a comparar</label><select onchange="cmpSet(\'mode\',this.value)"><option value="avg"'+(cmp.mode==='avg'?' selected':'')+'>Promedio de informes</option><option value="last"'+(cmp.mode==='last'?' selected':'')+'>Último informe</option></select></div>'+[0,1,2,3].map(i=>'<div><label>Jugador '+(i+1)+'</label>'+sel(i)+'</div>').join('')+'</div><label style="margin-top:10px;text-transform:none;font-size:.85rem"><input type="checkbox" style="width:auto" '+(cmp.base?'checked':'')+' onchange="cmpSet(\'base\',this.checked)"> Mostrar promedio de la base como referencia</label></div>'+
+  $('main').innerHTML=head('Comparar radares',series.some(s=>!s.dash)?'<button class="btn" onclick="cmpOpinion()">💬 Pedir opinión</button>':'')+
+  '<div class="card" style="margin-bottom:14px"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))"><div><label>Perfil / posición</label><select onchange="cmpSet(\'perfil\',this.value)">'+optsHtml(perfilOpts(),pf)+'</select></div><div><label>División / liga</label><select onchange="cmpSet(\'div\',this.value)">'+(divs.length?divs.map(d=>'<option'+(d===cmp.div?' selected':'')+'>'+esc(d)+'</option>').join(''):'<option value="">Sin jugadores con informes</option>')+'</select></div><div><label>Valor a comparar</label><select onchange="cmpSet(\'mode\',this.value)"><option value="avg"'+(cmp.mode==='avg'?' selected':'')+'>Promedio de informes</option><option value="last"'+(cmp.mode==='last'?' selected':'')+'>Último informe</option></select></div>'+[0,1,2,3].map(i=>'<div><label>Jugador '+(i+1)+'</label>'+sel(i)+'</div>').join('')+'</div><label style="margin-top:10px;text-transform:none;font-size:.85rem"><input type="checkbox" style="width:auto" '+(cmp.base?'checked':'')+' onchange="cmpSet(\'base\',this.checked)"> Mostrar promedio de la misma división y posición como referencia</label><div class="muted" style="margin-top:6px;font-size:.8rem">Solo se comparan jugadores de la misma posición y de la misma división.</div></div>'+
   (avail.length?(series.some(s=>!s.dash)?'<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))"><div class="card">'+radarSvg(series,pf,400)+radarLegend(series)+'</div><div class="card" style="overflow-x:auto">'+table+'</div></div>':'<div class="card empty">Elegí uno o más jugadores para ver su radar y compararlos.</div>'):empty('📡','Todavía no hay informes con atributos para el perfil "'+esc(P.n)+'". Cargá informes completando el radar.'));
+}
+
+
+/* ========== OPINIÓN AUTOMÁTICA (según atributos cargados) ========== */
+const groupPred=(pf,div)=>p=>POS_PERFIL[p.posicion]===pf&&p.division===div;
+function opinionHtml(ids,pf,div,mode){
+  const P=PERFILES[pf],pred=groupPred(pf,div);
+  const base=baseAttrs(pf,pred),nBase=S.players.filter(p=>pred(p)&&countRep(p.id,pf)>0).length;
+  const rows=ids.map(id=>({id,name:pname(id),n:countRep(id,pf),v:playerAttrs(id,pf,mode)})).filter(r=>r.v);
+  if(!rows.length)return'<p class="muted">Elegí al menos un jugador con informes.</p>';
+  const mean=(v,t)=>{const xs=P.a.filter(a=>(!t||a[1]===t)&&v[a[0]]!=null).map(a=>Number(v[a[0]]));return xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:null;};
+  const f1=x=>x==null?'-':x.toFixed(1);
+  const bm=base?mean(base):null;
+  let out='<p class="muted" style="margin-bottom:10px">Referencia: '+esc(P.n)+' · '+esc(div||'-')+(nBase>1?' ('+nBase+' jugadores con informes)':'')+'</p>';
+  rows.forEach(r=>{
+    const T=mean(r.v,'T'),X=mean(r.v,'X'),G=mean(r.v);
+    const at=P.a.filter(a=>r.v[a[0]]!=null).map(a=>({n:a[0],val:Number(r.v[a[0]])}));
+    const so=[...at].sort((a,b)=>b.val-a.val),top=so.slice(0,2),low=so.slice(-2).reverse();
+    let estilo='equilibrado entre lo técnico y lo táctico';
+    if(T!=null&&X!=null){if(T-X>=0.7)estilo='con perfil más técnico que táctico';else if(X-T>=0.7)estilo='con perfil más táctico que técnico';}
+    let txt='<b>'+esc(r.name)+'</b>: promedio general <b>'+f1(G)+'</b> (técnico '+f1(T)+' · táctico '+f1(X)+'), '+estilo+'. ';
+    txt+='Sus puntos más fuertes son '+top.map(a=>esc(a.n)+' ('+a.val.toFixed(1)+')').join(' y ')+'. ';
+    if(low.length>1||so.length>2)txt+='Lo que más tendría para mejorar: '+low.map(a=>esc(a.n)+' ('+a.val.toFixed(1)+')').join(' y ')+'. ';
+    if(base&&nBase>1&&bm!=null){
+      const d=G-bm;
+      txt+=(Math.abs(d)<0.4?'Está en línea con el promedio de su división y posición':d>0?'Está por encima del promedio de su división y posición (+'+d.toFixed(1)+')':'Está por debajo del promedio de su división y posición ('+d.toFixed(1)+')')+'. ';
+      const dif=P.a.filter(a=>r.v[a[0]]!=null&&base[a[0]]!=null).map(a=>({n:a[0],d:Number(r.v[a[0]])-base[a[0]]}));
+      const up=dif.filter(x=>x.d>=1).sort((a,b)=>b.d-a.d).slice(0,2),dn=dif.filter(x=>x.d<=-1).sort((a,b)=>a.d-b.d).slice(0,2);
+      if(up.length)txt+='Se despega del grupo en '+up.map(x=>esc(x.n)).join(' y ')+'. ';
+      if(dn.length)txt+='Queda por debajo del grupo en '+dn.map(x=>esc(x.n)).join(' y ')+'. ';
+    }else txt+='Todavía no hay suficientes jugadores de su división y posición para comparar con el grupo. ';
+    if(r.n<3)txt+='<span class="muted">Ojo: se basa en '+r.n+' informe'+(r.n>1?'s':'')+', conviene ver más partidos antes de sacar conclusiones.</span>';
+    out+='<p style="margin-bottom:12px;line-height:1.55">'+txt+'</p>';
+  });
+  if(rows.length>1){
+    const best=(t)=>{let b=null;rows.forEach(r=>{const m=mean(r.v,t);if(m!=null&&(!b||m>b.m))b={name:r.name,m};});return b;};
+    const g=best(),t=best('T'),x=best('X');
+    out+='<div class="card" style="background:var(--bg);margin-top:6px"><b>En la comparación</b><br>Mayor promedio general: <b>'+esc(g.name)+'</b> ('+f1(g.m)+'). Mejor nivel técnico: <b>'+esc(t.name)+'</b> ('+f1(t.m)+'). Mejor nivel táctico: <b>'+esc(x.name)+'</b> ('+f1(x.m)+').</div>';
+  }
+  out+='<p class="muted" style="margin-top:12px;font-size:.8rem">Opinión automática calculada con los atributos cargados en los informes. Es orientativa y no reemplaza el criterio del scout.</p>';
+  return out;
+}
+function cmpOpinion(){
+  const ids=cmp.ids.filter(Boolean);
+  modal('Opinión sobre la comparación',opinionHtml(ids,cmp.perfil,cmp.div,cmp.mode),'<button class="btn" onclick="closeModal()">Cerrar</button>');
+}
+function playerOpinion(pid,pf){
+  const p=S.players.find(x=>x.id===pid);if(!p)return;
+  modal('Opinión sobre '+esc(p.nombre),opinionHtml([pid],pf,p.division,'avg'),'<button class="btn" onclick="closeModal()">Cerrar</button>');
 }
 
 /* ========== GOOGLE CALENDAR ========== */
