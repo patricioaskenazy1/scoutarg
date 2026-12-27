@@ -870,9 +870,9 @@ function prevRow(c){c=c||{};return'<div class="row prow" style="margin-bottom:8p
 const CONTACT_URL='';
 const PLANES={
  free:{n:'Gratis',m:0,y:0,scouts:1,jugadores:28,videos:6,comparar:false,pdfLimpio:false,desc:'Para probar la plataforma'},
- pro:{n:'Pro',m:9,y:90,scouts:1,jugadores:330,videos:110,comparar:true,pdfLimpio:true,desc:'Para el scout independiente'},
- club:{n:'Club',m:20,y:200,scouts:5,jugadores:2200,videos:1100,comparar:true,pdfLimpio:true,rec:true,desc:'Para clubes y equipos de trabajo'},
- elite:{n:'A medida',m:30,y:300,hide:true,scouts:15,jugadores:Infinity,videos:Infinity,comparar:true,pdfLimpio:true,soporte:true,desc:'Plan a medida para clubes grandes'}
+ pro:{n:'Pro',m:30000,y:300000,scouts:1,jugadores:330,videos:110,comparar:true,pdfLimpio:true,desc:'Para el scout independiente'},
+ club:{n:'Club',m:65000,y:650000,scouts:5,jugadores:2200,videos:1100,comparar:true,pdfLimpio:true,rec:true,desc:'Para clubes y equipos de trabajo'},
+ elite:{n:'A medida',m:200000,y:2000000,hide:true,scouts:15,jugadores:Infinity,videos:Infinity,comparar:true,pdfLimpio:true,soporte:true,desc:'Plan a medida para clubes grandes'}
 };
 let planBill='m';
 const planKey=()=>S.org&&S.org.plan&&PLANES[S.org.plan]?S.org.plan:'elite';
@@ -917,12 +917,12 @@ function vPlan(){
   $('main').innerHTML=head('Planes y uso','<div class="tabs" style="margin:0;min-width:240px"><button class="'+(!yr?'on':'')+'" onclick="planBill=\'m\';vPlan()">Mensual</button><button class="'+(yr?'on':'')+'" onclick="planBill=\'y\';vPlan()">Anual · 2 meses gratis</button></div>')+
   '<div class="card" style="margin-bottom:22px"><div class="row" style="justify-content:space-between;margin-bottom:14px"><div><b style="font-size:1.05rem">Tu plan: '+esc(planOf().n)+'</b><div class="muted">'+esc(S.org.nombre)+'</div></div><span class="plan-pill">'+esc(planOf().n)+'</span></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px">'+usageBar('jugadores','Jugadores')+usageBar('videos','Videos')+usageBar('scouts','Scouts del espacio')+'</div></div>'+
   '<div class="plans" style="margin-top:8px">'+Object.keys(PLANES).filter(k=>!PLANES[k].hide||k===cur).map(k=>{
-    const p=PLANES[k],isCur=k===cur,price=p.m===0?'US$ 0':yr?'US$ '+p.y:'US$ '+p.m;
+    const p=PLANES[k],isCur=k===cur,price=p.m===0?'$ 0':'$ '+(yr?p.y:p.m).toLocaleString('es-AR');
     return'<div class="card plan'+(isCur?' cur':p.rec?' rec':'')+'">'+(p.rec&&!isCur?'<span class="tag">Más elegido</span>':'')+(isCur?'<span class="tag" style="background:var(--pri)">Tu plan</span>':'')+
-      '<h3>'+esc(p.n)+'</h3><div class="muted">'+esc(p.desc)+'</div><div class="price">'+price+(p.m?'<small> / '+(yr?'año':'mes')+'</small>':'')+'</div>'+(p.m&&yr?'<div class="muted">≈ US$ '+(p.y/12).toFixed(1).replace('.0','')+' por mes</div>':'<div class="muted">&nbsp;</div>')+
+      '<h3>'+esc(p.n)+'</h3><div class="muted">'+esc(p.desc)+'</div><div class="price">'+price+(p.m?'<small> / '+(yr?'año':'mes')+'</small>':'')+'</div>'+(p.m&&yr?'<div class="muted">≈ $ '+Math.round(p.y/12).toLocaleString('es-AR')+' por mes</div>':'<div class="muted">&nbsp;</div>')+
       '<ul>'+planFeats(k).map(f=>'<li class="'+(f[1]?'':'no')+'">'+esc(f[0])+'</li>').join('')+'</ul>'+
       (isCur?'<button class="btn btn-ghost" disabled>Plan actual</button>':'<button class="btn'+(p.rec?'':' btn-ghost')+'" onclick="choosePlan(\''+k+'\')">'+(PLANES[k].m>PLANES[cur].m?'Pasar a '+esc(p.n):'Cambiar a '+esc(p.n))+'</button>')+'</div>';
-  }).join('')+'</div><p class="muted" style="margin-top:16px">Precios en dólares estadounidenses. Los límites se aplican por espacio (club o scout independiente). ¿Necesitás más scouts o un plan a medida para un club grande? Escribinos.</p>';
+  }).join('')+'</div><p class="muted" style="margin-top:16px">Precios en pesos argentinos (ARS) por espacio, IVA no incluido. Los límites se aplican por espacio (club o scout independiente). ¿Necesitás más scouts o un plan a medida para un club grande? Escribinos.</p>';
 }
 
 /* ========== INIT ========== */
