@@ -449,11 +449,12 @@ function playVideo(id){
   const v=S.videos.find(x=>x.id===id);if(!v)return;
   const y=ytId(v.url);
   const player=y?'<div style="aspect-ratio:16/9"><iframe style="width:100%;height:100%;border:0;border-radius:8px" src="https://www.youtube.com/embed/'+y+'?start='+(v.inicio_seg||0)+(v.fin_seg?'&end='+v.fin_seg:'')+'" allowfullscreen></iframe></div>':'<p>Este link no es de YouTube. <a href="'+esc(v.url)+'" target="_blank" rel="noopener noreferrer">Abrir video</a></p>';
-  modal(esc(v.titulo),player+(v.player_id?'<p class="muted" style="margin-top:10px">Jugador: <b>'+esc(pname(v.player_id))+'</b></p>':'')+(v.descripcion?'<p style="margin-top:8px;white-space:pre-wrap">'+esc(v.descripcion)+'</p>':''),(isAdmin()||v.created_by===S.user.id?'<button class="btn btn-ghost" onclick="videoForm(\''+id+'\')">Editar</button>':''),true);
+  modal(esc(v.titulo),player+(v.player_id?'<p style="margin-top:10px">Jugador: <a href="#" onclick="closeModal();playerDetail(\''+v.player_id+'\',\'videos\');return false"><b>'+esc(pname(v.player_id))+'</b> →</a></p>':'<p class="muted" style="margin-top:10px">Sin jugador vinculado. Editá el video para asignarlo.</p>')+(v.descripcion?'<p style="margin-top:8px;white-space:pre-wrap">'+esc(v.descripcion)+'</p>':''),(isAdmin()||v.created_by===S.user.id?'<button class="btn btn-ghost" onclick="videoForm(\''+id+'\')">Editar</button>':''),true);
 }
 function videoForm(id,pid){
   const v=id?S.videos.find(x=>x.id===id):null;
-  const F=[{k:'titulo',l:'Título',req:1,full:1},{k:'url',l:'Link (YouTube u otro)',req:1,full:1},{k:'player_id',l:'Jugador',t:'select',opts:playerOpts(),def:pid||'',blank:'Sin jugador',full:1},{k:'inicio_seg',l:'Inicio (seg)',t:'number'},{k:'fin_seg',l:'Fin (seg)',t:'number'},{k:'descripcion',l:'Descripción',t:'textarea',full:1}];
+  if(!S.players.length)return toast('Primero cargá un jugador para vincular el video');
+  const F=[{k:'titulo',l:'Título',req:1,full:1},{k:'url',l:'Link (YouTube u otro)',req:1,full:1},{k:'player_id',l:'Jugador',t:'select',opts:playerOpts(),req:1,def:pid||'',blank:'Elegir jugador...',full:1},{k:'inicio_seg',l:'Inicio (seg)',t:'number'},{k:'fin_seg',l:'Fin (seg)',t:'number'},{k:'descripcion',l:'Descripción',t:'textarea',full:1}];
   openForm(v?'Editar video':'Agregar video',F,v,async o=>{
     if(!/^https?:\/\//i.test(o.url))throw new Error('El link debe empezar con http:// o https://');
     if(v){const{error}=await sb.from('sc_videos').update(o).eq('id',id);if(error)throw error;}
@@ -461,24 +462,31 @@ function videoForm(id,pid){
     closeModal();toast('Video guardado');await reload();
   },v&&(isAdmin()||v.created_by===S.user.id)?'<button class="btn btn-bad" style="margin-right:auto" onclick="delRow(\'sc_videos\',\''+id+'\')">Eliminar</button>':'');
 }
+let vidFilter='';
 function vVideos(){
-  $('main').innerHTML=head('Videos','<button class="btn" onclick="videoForm()">+ Agregar video</button>')+(S.videos.length?'<div class="grid">'+S.videos.map(videoCard).join('')+'</div>':empty('▶️','Todavía no hay videos. Agregá links de YouTube y vinculalos a un jugador.'));
+  const sin=S.videos.filter(v=>!v.player_id).length;
+  const ids=[...new Set(S.videos.map(v=>v.player_id).filter(Boolean))];
+  const list=S.videos.filter(v=>!vidFilter||(vidFilter==='_sin'?!v.player_id:v.player_id===vidFilter));
+  $('main').innerHTML=head('Videos','<select style="max-width:220px" onchange="vidFilter=this.value;vVideos()"><option value="">Todos los jugadores</option>'+ids.map(i=>'<option value="'+i+'"'+(vidFilter===i?' selected':'')+'>'+esc(pname(i))+' ('+S.videos.filter(v=>v.player_id===i).length+')</option>').join('')+(sin?'<option value="_sin"'+(vidFilter==='_sin'?' selected':'')+'>Sin jugador ('+sin+')</option>':'')+'</select><button class="btn" onclick="videoForm()">+ Agregar video</button>')+
+  (sin?'<div class="card" style="margin-bottom:12px;background:#fffbeb;border-color:#fde68a">'+sin+' video'+(sin>1?'s':'')+' sin jugador vinculado. Abrilos y tocá Editar para asignarlos.</div>':'')+
+  (list.length?'<div class="grid">'+list.map(videoCard).join('')+'</div>':empty('▶️','No hay videos. Agregá uno y vinculalo a un jugador.'));
 }
 
 /* ========== CALENDARIO / VISORIAS ========== */
 function eventForm(id,pid,fecha){
+  let newId=null;
   const e=id?S.events.find(x=>x.id===id):null;
   const F=[{k:'tipo',l:'Tipo',t:'select',opts:TIPOS_EV,def:'partido'},{k:'estado',l:'Estado',t:'select',opts:[['pendiente','Pendiente'],['realizada','Realizada'],['cancelada','Cancelada']],def:'pendiente'},{k:'titulo',l:'Título',req:1,full:1,ph:'Ej: Visoria vs Atlanta'},{k:'fecha',l:'Fecha',t:'date',req:1,def:fecha||today()},{k:'hora',l:'Hora',t:'time'},{k:'lugar',l:'Lugar / estadio'},{k:'scout_nombre',l:'Scout asignado',def:uname()},{k:'player_id',l:'Jugador (opcional)',t:'select',opts:playerOpts(),def:pid||'',blank:'Ninguno',full:1},{k:'resultado',l:'Resultado / conclusiones',t:'textarea',full:1},{k:'notas',l:'Notas',t:'textarea',full:1}];
   openForm(e?'Editar evento':'Nuevo evento',F,e,async o=>{
     if(e){const{error}=await sb.from('sc_events').update(o).eq('id',id);if(error)throw error;}
-    else{const{error}=await sb.from('sc_events').insert({...o,org_id:S.org.id});if(error)throw error;}
-    closeModal();toast('Evento guardado');await reload();
+    else{const{data,error}=await sb.from('sc_events').insert({...o,org_id:S.org.id}).select().single();if(error)throw error;newId=data.id;}
+    closeModal();toast('Evento guardado');await reload();if(newId)gcalPrompt(newId);
   },e&&(isAdmin()||e.created_by===S.user.id)?'<button class="btn btn-bad" style="margin-right:auto" onclick="delRow(\'sc_events\',\''+id+'\')">Eliminar</button>':'');
 }
 function eventDetail(id){
   const e=S.events.find(x=>x.id===id);if(!e)return;
   modal(esc(e.titulo),'<div class="f2">'+[['Tipo',lbl(TIPOS_EV,e.tipo)],['Estado',e.estado],['Fecha',fdate(e.fecha)+(e.hora?' '+e.hora:'')],['Lugar',e.lugar],['Scout',e.scout_nombre],['Jugador',e.player_id?pname(e.player_id):'']].map(x=>'<div class="fg"><label>'+x[0]+'</label><div>'+esc(x[1]||'—')+'</div></div>').join('')+'</div>'+(e.resultado?'<h3 class="sec">Resultado</h3><p style="white-space:pre-wrap">'+esc(e.resultado)+'</p>':'')+(e.notas?'<h3 class="sec">Notas</h3><p style="white-space:pre-wrap">'+esc(e.notas)+'</p>':''),
-   (e.estado==='pendiente'?'<button class="btn btn-ok" onclick="markDone(\''+id+'\')">Marcar realizada</button>':'')+(e.tipo==='visoria'&&e.player_id?'<button class="btn btn-ghost" onclick="reportForm(null,\''+e.player_id+'\')">+ Informe</button>':'')+'<button class="btn btn-ghost" onclick="eventForm(\''+id+'\')">Editar</button>');
+   '<button class="btn btn-ghost" onclick="gcalOpen(\''+id+'\')">📅 Google Calendar</button>'+(e.estado==='pendiente'?'<button class="btn btn-ok" onclick="markDone(\''+id+'\')">Marcar realizada</button>':'')+(e.tipo==='visoria'&&e.player_id?'<button class="btn btn-ghost" onclick="reportForm(null,\''+e.player_id+'\')">+ Informe</button>':'')+'<button class="btn btn-ghost" onclick="eventForm(\''+id+'\')">Editar</button>');
 }
 async function markDone(id){const{error}=await sb.from('sc_events').update({estado:'realizada'}).eq('id',id);if(error)return fail(error);closeModal();toast('Marcada como realizada');await reload();}
 function calNav(d){S.calMonth=new Date(S.calMonth.getFullYear(),S.calMonth.getMonth()+d,1);vCal();}
@@ -673,6 +681,35 @@ function vComparar(){
   $('main').innerHTML=head('Comparar radares')+
   '<div class="card" style="margin-bottom:14px"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))"><div><label>Perfil / posición</label><select onchange="cmpSet(\'perfil\',this.value)">'+optsHtml(perfilOpts(),pf)+'</select></div><div><label>Valor a comparar</label><select onchange="cmpSet(\'mode\',this.value)"><option value="avg"'+(cmp.mode==='avg'?' selected':'')+'>Promedio de informes</option><option value="last"'+(cmp.mode==='last'?' selected':'')+'>Último informe</option></select></div>'+[0,1,2,3].map(i=>'<div><label>Jugador '+(i+1)+'</label>'+sel(i)+'</div>').join('')+'</div><label style="margin-top:10px;text-transform:none;font-size:.85rem"><input type="checkbox" style="width:auto" '+(cmp.base?'checked':'')+' onchange="cmpSet(\'base\',this.checked)"> Mostrar promedio de la base como referencia</label></div>'+
   (avail.length?(series.some(s=>!s.dash)?'<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))"><div class="card">'+radarSvg(series,pf,400)+radarLegend(series)+'</div><div class="card" style="overflow-x:auto">'+table+'</div></div>':'<div class="card empty">Elegí uno o más jugadores para ver su radar y compararlos.</div>'):empty('📡','Todavía no hay informes con atributos para el perfil "'+esc(P.n)+'". Cargá informes completando el radar.'));
+}
+
+/* ========== GOOGLE CALENDAR ========== */
+function fmtLocal(dt){const p=n=>String(n).padStart(2,'0');return dt.getFullYear()+p(dt.getMonth()+1)+p(dt.getDate())+'T'+p(dt.getHours())+p(dt.getMinutes())+'00';}
+function evRange(e){
+  const[y,m,d]=String(e.fecha).slice(0,10).split('-').map(Number);
+  if(e.hora){const[hh,mm]=e.hora.split(':').map(Number);const s=new Date(y,m-1,d,hh,mm),en=new Date(s.getTime()+7200000);return{allday:false,s:fmtLocal(s),e:fmtLocal(en)};}
+  const f=dt=>fmtLocal(dt).slice(0,8);
+  return{allday:true,s:f(new Date(y,m-1,d)),e:f(new Date(y,m-1,d+1))};
+}
+function evText(e){return[lbl(TIPOS_EV,e.tipo)+' · '+S.org.nombre,e.player_id?'Jugador: '+pname(e.player_id):'',e.scout_nombre?'Scout: '+e.scout_nombre:'',e.notas||''].filter(Boolean).join('\n');}
+function gcalUrl(e){
+  const r=evRange(e),tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(e.titulo)+'&dates='+r.s+'/'+r.e+(r.allday?'':'&ctz='+encodeURIComponent(tz))+'&details='+encodeURIComponent(evText(e))+(e.lugar?'&location='+encodeURIComponent(e.lugar):'');
+}
+function gcalOpen(id){const e=S.events.find(x=>x.id===id);if(e)window.open(gcalUrl(e),'_blank','noopener');}
+function icsDownload(id){
+  const e=S.events.find(x=>x.id===id);if(!e)return;
+  const r=evRange(e),t=s=>String(s||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ScoutARG//ES','BEGIN:VEVENT','UID:'+e.id+'@scoutarg','DTSTAMP:'+stamp,
+   r.allday?'DTSTART;VALUE=DATE:'+r.s:'DTSTART:'+r.s, r.allday?'DTEND;VALUE=DATE:'+r.e:'DTEND:'+r.e,
+   'SUMMARY:'+t(e.titulo),'DESCRIPTION:'+t(evText(e))].concat(e.lugar?['LOCATION:'+t(e.lugar)]:[]).concat(['END:VEVENT','END:VCALENDAR']);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/calendar'}));a.download=(e.titulo||'evento').replace(/[\\/:*?"<>|]/g,'')+'.ics';a.click();
+}
+function gcalPrompt(id){
+  const e=S.events.find(x=>x.id===id);if(!e)return;
+  modal('Evento guardado ✓','<p><b>'+esc(e.titulo)+'</b><br><span class="muted">'+fdate(e.fecha)+(e.hora?' · '+esc(e.hora):'')+(e.lugar?' · '+esc(e.lugar):'')+'</span></p><p style="margin-top:12px">¿Querés agregarlo a tu Google Calendar?</p>',
+   '<button class="btn btn-ghost" onclick="closeModal()">Ahora no</button><button class="btn btn-ghost" onclick="icsDownload(\''+id+'\')">Descargar .ics</button><button class="btn" onclick="gcalOpen(\''+id+'\');closeModal()">📅 Agregar a Google Calendar</button>');
 }
 
 /* ========== INIT ========== */
