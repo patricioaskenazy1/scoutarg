@@ -140,7 +140,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 8px;
 const sb=supabase.createClient('https://ncvredfgeffvhlcaaxwd.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5jdnJlZGZnZWZmdmhsY2FheHdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0MjY2ODAsImV4cCI6MjA5OTAwMjY4MH0.wqoiARR5Dgz-S4cw578EZ5NoBwh566IdCpdgYSCQjUc');
 
 /* ========== Estado ========== */
-const S={user:null,memberships:[],org:null,me:null,players:[],reports:[],vals:[],videos:[],events:[],members:[],view:'inicio',calMonth:new Date()};
+const S={user:null,memberships:[],org:null,me:null,players:[],reports:[],vals:[],videos:[],events:[],members:[],clubes:[],view:'inicio',calMonth:new Date()};
 const POSICIONES=['POR','LD','LI','DFC','MCD','MC','MCO','EXD','EXI','SD','DC'];
 const DIV_GROUPS=[
  {g:'Argentina',o:['Primera División','Primera Nacional','Primera B Metro','Primera C Metro','Federal A','Promocional Amateur','Reserva','Inferiores']},
@@ -183,7 +183,6 @@ function modal(title,body,footer,wide){
 }
 function optHtml(o,val){const ov=Array.isArray(o)?o[0]:o,ol=Array.isArray(o)?o[1]:o;return'<option value="'+esc(ov)+'"'+(String(val)===String(ov)?' selected':'')+'>'+esc(ol)+'</option>';}
 function optsHtml(opts,val){return opts.map(o=>o&&o.g?'<optgroup label="'+esc(o.g)+'">'+o.o.map(x=>optHtml(x,val)).join('')+'</optgroup>':optHtml(o,val)).join('');}
-function prevRow(c){c=c||{};return'<div class="row prow" style="margin-bottom:6px;flex-wrap:nowrap"><input class="pc" placeholder="Club" value="'+esc(c.club||'')+'"><input class="pd" placeholder="Desde" style="width:90px" value="'+esc(c.desde||'')+'"><input class="ph" placeholder="Hasta" style="width:90px" value="'+esc(c.hasta||'')+'"><button type="button" class="btn btn-bad btn-sm" onclick="this.parentNode.remove()">✕</button></div>';}
 function addPrev(k){$('f_'+k).insertAdjacentHTML('beforeend',prevRow());}
 function clearFoto(){window.__foto='';$('foto-prev').innerHTML='👤';}
 function pickFoto(inp){
@@ -197,6 +196,7 @@ function fieldHtml(f,v){
   if(f.t==='foto'){window.__foto=val||'';return'<div class="fg" style="grid-column:1/-1"><label>'+f.l+'</label><div class="row" style="flex-wrap:nowrap"><div id="foto-prev" class="av-lg">'+(val?'<img src="'+val+'">':'👤')+'</div><div><input type="file" accept="image/*" onchange="pickFoto(this)" style="padding:6px"><button type="button" class="btn btn-ghost btn-sm" onclick="clearFoto()" style="margin-top:6px">Quitar foto</button></div></div></div>';}
   if(f.t==='clubes'){const arr=Array.isArray(val)?val:[];return'<div class="fg" style="grid-column:1/-1"><label>'+f.l+'</label><div id="'+id+'">'+arr.map(prevRow).join('')+'</div><button type="button" class="btn btn-ghost btn-sm" onclick="addPrev(\''+f.k+'\')">+ Agregar club</button></div>';}
   if(f.t==='radar')return radarFieldHtml(f,v);
+  if(f.t==='club')return'<div class="fg" style="'+(f.full?'grid-column:1/-1':'')+'"><label>'+f.l+'</label><div class="clubsel">'+clubSelHtml(id,val)+'</div></div>';
   if(f.t==='select'){inp='<select id="'+id+'"'+(f.onchange?' onchange="'+f.onchange+'"':'')+'>'+(f.blank?'<option value="">'+esc(f.blank)+'</option>':'')+optsHtml(f.opts,val)+'</select>';}
   else if(f.t==='textarea')inp='<textarea id="'+id+'">'+esc(val)+'</textarea>';
   else if(f.t==='tags')inp='<input id="'+id+'" value="'+esc(Array.isArray(val)?val.join(', '):val)+'" placeholder="separadas por coma">';
@@ -208,7 +208,8 @@ function readForm(fields,quiet){
   for(const f of fields){
     if(f.t==='foto'){o[f.k]=window.__foto||null;continue;}
     if(f.t==='radar'){readRadar(o);continue;}
-    if(f.t==='clubes'){o[f.k]=[...$('f_'+f.k).querySelectorAll('.prow')].map(r=>({club:r.querySelector('.pc').value.trim(),desde:r.querySelector('.pd').value.trim(),hasta:r.querySelector('.ph').value.trim()})).filter(c=>c.club);continue;}
+    if(f.t==='club'){o[f.k]=clubVal($('f_'+f.k).parentNode)||null;continue;}
+    if(f.t==='clubes'){o[f.k]=[...$('f_'+f.k).querySelectorAll('.prow')].map(r=>({club:clubVal(r.querySelector('.clubsel')),desde:r.querySelector('.pd').value.trim(),hasta:r.querySelector('.ph').value.trim()})).filter(c=>c.club);continue;}
     let v=$('f_'+f.k).value;
     if(f.t==='number')v=v===''?null:Number(v);
     else if(f.t==='tags')v=v.split(',').map(x=>x.trim()).filter(Boolean);
@@ -293,6 +294,7 @@ async function loadData(){
   const o=S.org.id,q=t=>sb.from(t).select('*').eq('org_id',o);
   const[p,r,v,vi,e,m]=await Promise.all([q('sc_players').order('nombre'),q('sc_reports').order('fecha',{ascending:false}),q('sc_valuations').order('fecha',{ascending:false}),q('sc_videos').order('created_at',{ascending:false}),q('sc_events').order('fecha'),q('sc_members')]);
   for(const x of[p,r,v,vi,e,m])if(x.error)throw x.error;
+  const cl=await sb.from('sc_clubs').select('*').eq('org_id',o);S.clubes=cl.error?[]:cl.data;
   S.players=p.data;S.reports=r.data;S.vals=v.data;S.videos=vi.data;S.events=e.data;S.members=m.data;
 }
 async function reload(){await loadData();go(S.view);}
@@ -331,7 +333,7 @@ const PF=[
  {k:'posicion_sec',l:'Posición secundaria',t:'select',opts:POSICIONES,blank:'—'},
  {k:'pie',l:'Pie',t:'select',opts:['Derecho','Izquierdo','Ambos'],blank:'—'},
  {k:'altura',l:'Altura (cm)',t:'number'},
- {k:'club',l:'Club actual'},
+ {k:'club',l:'Club actual',t:'club'},
  {k:'division',l:'División / liga',t:'select',opts:DIV_GROUPS,blank:'—'},
  {k:'contrato_hasta',l:'Contrato hasta',t:'date'},
  {k:'representante',l:'Representante'},
@@ -360,6 +362,7 @@ function renderPlayers(){
 function playerForm(id){
   const p=id?S.players.find(x=>x.id===id):null;
   openForm(p?'Editar jugador':'Nuevo jugador',PF,p,async o=>{
+    await saveNewClubs(o);
     if(p){const{error}=await sb.from('sc_players').update({...o,updated_at:new Date().toISOString()}).eq('id',id);if(error)throw error;}
     else{const{error}=await sb.from('sc_players').insert({...o,org_id:S.org.id});if(error)throw error;}
     closeModal();toast('Guardado');await reload();if(p)playerDetail(id);
@@ -711,6 +714,57 @@ function gcalPrompt(id){
   modal('Evento guardado ✓','<p><b>'+esc(e.titulo)+'</b><br><span class="muted">'+fdate(e.fecha)+(e.hora?' · '+esc(e.hora):'')+(e.lugar?' · '+esc(e.lugar):'')+'</span></p><p style="margin-top:12px">¿Querés agregarlo a tu Google Calendar?</p>',
    '<button class="btn btn-ghost" onclick="closeModal()">Ahora no</button><button class="btn btn-ghost" onclick="icsDownload(\''+id+'\')">Descargar .ics</button><button class="btn" onclick="gcalOpen(\''+id+'\');closeModal()">📅 Agregar a Google Calendar</button>');
 }
+
+/* ========== CLUBES POR LIGA ========== */
+/* Lista base editable: las claves coinciden con los nombres de las divisiones. Lo que falte se carga con "Otro club" y queda guardado. */
+const CLUBES_BASE={
+ 'Primera División':['Argentinos Juniors','Atlético Tucumán','Banfield','Barracas Central','Belgrano','Boca Juniors','Central Córdoba (SdE)','Defensa y Justicia','Deportivo Riestra','Estudiantes (LP)','Gimnasia (LP)','Godoy Cruz','Huracán','Independiente','Independiente Rivadavia','Instituto','Lanús',"Newell's Old Boys",'Platense','Racing Club','River Plate','Rosario Central','San Lorenzo','Sarmiento (Junín)','Talleres (Córdoba)','Tigre','Unión (Santa Fe)','Vélez Sarsfield','Aldosivi','San Martín (San Juan)','Colón','Estudiantes (Río Cuarto)','Atlético Rafaela'],
+ 'Primera Nacional':['Agropecuario','All Boys','Almagro','Almirante Brown','Alvarado','Atlanta','Brown (Adrogué)','Chacarita Juniors','Chaco For Ever','Colegiales','Defensores de Belgrano','Deportivo Madryn','Deportivo Maipú','Ferro Carril Oeste','Gimnasia y Esgrima (Jujuy)','Gimnasia y Esgrima (Mendoza)','Güemes','Guillermo Brown','Los Andes','Mitre (SdE)','Morón','Nueva Chicago','Patronato','Quilmes','Racing (Córdoba)','San Martín (Tucumán)','San Telmo','Temperley','Tristán Suárez','Villa Dálmine','Ciudad de Bolívar','Estudiantes (Buenos Aires)','Independiente (Chivilcoy)','Defensores Unidos'],
+ 'Primera B Metro':['Acassuso','Argentino (Quilmes)','Argentino de Merlo','Berazategui','Cañuelas','Claypole','Comunicaciones','Deportivo Armenio','Deportivo Español','Deportivo Merlo','Dock Sud','Excursionistas','Fénix','Flandria','Ituzaingó','J. J. de Urquiza','Laferrere','Lamadrid','Midland','Real Pilar','Sacachispas','San Miguel','Sportivo Italiano','Talleres (Remedios de Escalada)','UAI Urquiza','Victoriano Arenas','Villa San Carlos'],
+ 'Brasil - Série A':['Athletico Paranaense','Atlético Mineiro','Bahia','Botafogo','Chapecoense','Corinthians','Coritiba','Cruzeiro','Flamengo','Fluminense','Grêmio','Internacional','Mirassol','Palmeiras','Red Bull Bragantino','Remo','Santos','São Paulo','Vasco da Gama','Vitória'],
+ 'Uruguay - Primera División':['Albion','Boston River','Cerro','Cerro Largo','Danubio','Defensor Sporting','Juventud','Liverpool (Uruguay)','Miramar Misiones','Montevideo City Torque','Montevideo Wanderers','Nacional (Uruguay)','Peñarol','Plaza Colonia','Progreso','Racing (Uruguay)','River Plate (Uruguay)'],
+ 'Chile - Primera División':['Audax Italiano','Cobreloa','Cobresal','Colo-Colo','Coquimbo Unido','Deportes Iquique','Deportes La Serena','Deportes Limache','Everton','Huachipato','Ñublense',"O'Higgins",'Palestino','Unión Española','Unión La Calera','Universidad Católica','Universidad de Chile','Universidad de Concepción'],
+ 'Paraguay - Primera División':['2 de Mayo','Cerro Porteño','General Caballero (JLM)','Guaraní','Libertad','Nacional (Paraguay)','Olimpia','Recoleta','Sol de América','Sportivo Luqueño','Sportivo Trinidense','Tacuary'],
+ 'Bolivia - División Profesional':['Always Ready','Aurora','Blooming','Bolívar','Oriente Petrolero','San Antonio Bulo Bulo','The Strongest','Wilstermann'],
+ 'Perú - Liga 1':['ADT','Alianza Atlético','Alianza Lima','Atlético Grau','Binacional','Cienciano','Comerciantes Unidos','Cusco FC','Deportivo Garcilaso','Juan Pablo II College','Los Chankas','Melgar','Sport Boys','Sport Huancayo','Sporting Cristal','UTC','Universitario'],
+ 'Ecuador - Serie A':['Aucas','Barcelona SC','Cumbayá','Delfín','Deportivo Cuenca','El Nacional','Emelec','Independiente del Valle','LDU Quito','Libertad FC','Macará','Mushuc Runa','Orense','Técnico Universitario','Universidad Católica (Ecuador)','Vinotinto'],
+ 'Colombia - Primera A':['Águilas Doradas','Alianza FC','América de Cali','Atlético Bucaramanga','Atlético Nacional','Boyacá Chicó','Deportes Tolima','Deportivo Cali','Deportivo Pasto','Deportivo Pereira','Envigado','Fortaleza CEIF','Independiente Medellín','Jaguares','Junior','La Equidad','Llaneros','Millonarios','Once Caldas','Santa Fe'],
+ 'Venezuela - Primera División':['Carabobo','Caracas FC','Deportivo Táchira','Metropolitanos','Monagas SC','Universidad Central','Zamora'],
+ 'México - Liga MX':['América','Atlas','Atlético San Luis','Cruz Azul','FC Juárez','Guadalajara (Chivas)','León','Mazatlán','Monterrey','Necaxa','Pachuca','Puebla','Querétaro','Santos Laguna','Tigres UANL','Tijuana','Toluca','UNAM (Pumas)']
+};
+function clubList(){
+  const g=Object.keys(CLUBES_BASE).map(k=>({g:k,o:CLUBES_BASE[k]}));
+  const known=new Set(Object.values(CLUBES_BASE).flat());
+  const cu=[...new Set((S.clubes||[]).map(c=>c.nombre))].filter(n=>!known.has(n)).sort((a,b)=>a.localeCompare(b));
+  if(cu.length)g.push({g:'Otros clubes cargados',o:cu});
+  return g;
+}
+function clubLiga(n){for(const k of Object.keys(CLUBES_BASE))if(CLUBES_BASE[k].includes(n))return k;const c=(S.clubes||[]).find(x=>x.nombre===n);return c&&c.liga||null;}
+function clubSelHtml(id,val,cls){
+  const known=new Set(clubList().flatMap(g=>g.o));
+  const other=!!val&&!known.has(val);
+  return'<select'+(id?' id="'+id+'"':'')+' class="'+(cls||'')+'" onchange="clubSelChange(this)"><option value="">— Elegir club —</option>'+optsHtml(clubList(),other?'':val)+'<option value="__otro"'+(other?' selected':'')+'>Otro club (escribir)...</option></select><input class="ctx" placeholder="Nombre del club" value="'+(other?esc(val):'')+'" style="margin-top:6px;'+(other?'':'display:none')+'">';
+}
+function clubVal(box){
+  const s=box.querySelector('select'),t=box.querySelector('.ctx');
+  return s.value==='__otro'?t.value.trim():s.value;
+}
+function clubSelChange(sel){
+  const t=sel.parentNode.querySelector('.ctx');
+  t.style.display=sel.value==='__otro'?'':'none';
+  if(sel.value==='__otro')t.focus();
+  if(sel.id==='f_club'&&sel.value&&sel.value!=='__otro'){const l=clubLiga(sel.value),d=$('f_division');if(l&&d&&[...d.options].some(o=>o.value===l))d.value=l;}
+}
+async function saveNewClubs(o){
+  try{
+    const known=new Set(clubList().flatMap(g=>g.o));
+    const names=[];if(o.club)names.push([o.club,o.division]);(o.clubes_previos||[]).forEach(c=>names.push([c.club,null]));
+    const seen=new Set(),rows=[];
+    names.forEach(([n,l])=>{if(n&&!known.has(n)&&!seen.has(n)){seen.add(n);rows.push({org_id:S.org.id,nombre:n,liga:l||null});}});
+    if(rows.length)await sb.from('sc_clubs').upsert(rows,{onConflict:'org_id,nombre',ignoreDuplicates:true});
+  }catch(e){console.warn(e);}
+}
+function prevRow(c){c=c||{};return'<div class="row prow" style="margin-bottom:8px;flex-wrap:nowrap;align-items:flex-start"><div class="clubsel" style="flex:1;min-width:0">'+clubSelHtml('',c.club,'pc')+'</div><input class="pd" placeholder="Desde" style="width:84px" value="'+esc(c.desde||'')+'"><input class="ph" placeholder="Hasta" style="width:84px" value="'+esc(c.hasta||'')+'"><button type="button" class="btn btn-bad btn-sm" onclick="this.parentNode.remove()">✕</button></div>';}
 
 /* ========== INIT ========== */
 sb.auth.onAuthStateChange((ev,session)=>{
