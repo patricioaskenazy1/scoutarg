@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Scoutear · Plataforma de scouting de fútbol</title>
+<title>ProjectScout · Plataforma de scouting de fútbol</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -209,7 +209,7 @@ tr[onclick]:hover td{background:#f8fafc}
 <!-- LANDING -->
 <div id="landing" class="hidden">
   <header class="l-nav"><div class="l-wrap l-navin">
-    <div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 4.5h-5L8 10z"/></svg></span>Scoutear</div>
+    <div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 4.5h-5L8 10z"/></svg></span>ProjectScout</div>
     <nav class="l-links"><a href="#l-func">Funciones</a><a href="#l-planes">Planes</a><a href="#l-faq">Preguntas</a></nav>
     <div class="row"><button class="btn btn-ghost" onclick="openAuth('in')">Ingresar</button><button class="btn" onclick="openAuth('up')">Crear cuenta</button></div>
   </div></header>
@@ -261,13 +261,13 @@ tr[onclick]:hover td{background:#f8fafc}
     <button class="btn" style="padding:13px 24px;font-size:.95rem;border-radius:12px" onclick="openAuth('up')">Crear cuenta gratis</button>
   </section>
 
-  <footer class="l-foot"><div class="l-wrap"><span>© Scoutear · Hecho en Argentina</span><span><a href="#" onclick="showLegal('terminos');return false">Términos y Condiciones</a><a href="#" onclick="showLegal('privacidad');return false">Política de Privacidad</a><a href="https://wa.me/5491158652937" target="_blank" rel="noopener">WhatsApp</a></span></div></footer>
+  <footer class="l-foot"><div class="l-wrap"><span>© ProjectScout · Hecho en Argentina</span><span><a href="#" onclick="showLegal('terminos');return false">Términos y Condiciones</a><a href="#" onclick="showLegal('privacidad');return false">Política de Privacidad</a><a href="https://wa.me/5491158652937" target="_blank" rel="noopener">WhatsApp</a></span></div></footer>
 </div>
 
 <!-- AUTH -->
 <div id="auth" class="hidden">
   <div class="auth-hero">
-    <div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 4.5h-5L8 10z"/></svg></span>Scoutear</div>
+    <div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 4.5h-5L8 10z"/></svg></span>ProjectScout</div>
     <div>
       <h2>Todo tu scouting, en un solo lugar.</h2>
       <p>Seguimientos, informes con radar, videos, valuaciones y agenda de visorias para scouts y clubes.</p>
@@ -277,7 +277,7 @@ tr[onclick]:hover td{background:#f8fafc}
         <li><i>✓</i>Equipo del club con roles y código de invitación</li>
       </ul>
     </div>
-    <div style="opacity:.6;font-size:.8rem">© Scoutear</div>
+    <div style="opacity:.6;font-size:.8rem">© ProjectScout</div>
   </div>
   <div class="auth-side">
     <div class="auth-box">
@@ -298,7 +298,7 @@ tr[onclick]:hover td{background:#f8fafc}
 <!-- ONBOARDING (sin club) -->
 <div id="onb" class="hidden" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,#ecfdf5,#eff6ff)">
   <div class="card" style="max-width:480px;width:100%;padding:30px;box-shadow:var(--sh2)">
-    <div class="brand" style="margin-bottom:18px"><span class="logo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 4.5h-5L8 10z"/></svg></span>Scoutear</div>
+    <div class="brand" style="margin-bottom:18px"><span class="logo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 4.5h-5L8 10z"/></svg></span>ProjectScout</div>
     <h2 style="margin-bottom:4px;letter-spacing:-.02em">Armá tu espacio</h2>
     <p class="muted" style="margin-bottom:18px">Creá el espacio de tu club (o de tu trabajo independiente) o unite a uno existente con un código de invitación.</p>
     <h3 class="sec" style="margin-top:0">Crear un club / espacio</h3>
@@ -315,7 +315,7 @@ tr[onclick]:hover td{background:#f8fafc}
 <!-- APP -->
 <div id="app" class="hidden">
   <aside id="side">
-    <div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 4.5h-5L8 10z"/></svg></span>Scoutear</div>
+    <div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 4.5h-5L8 10z"/></svg></span>ProjectScout</div>
     <div class="org" id="org-label"></div>
     <nav id="nav"></nav>
     <div class="foot"><b id="user-name"></b><span id="user-label"></span><br><button onclick="logout()">Cerrar sesión</button></div>
@@ -787,7 +787,7 @@ function reportDoc(o,p){
   (o.partido?'<div style="margin-top:12px;font-size:12px"><b>Partido / contexto:</b> '+esc(o.partido)+'</div>':'')+
   (prev?'<div style="margin-top:6px;font-size:12px"><b>Clubes previos:</b> '+esc(prev)+'</div>':'')+
   radarBlock(o,p)+sec('Fortalezas',o.fortalezas)+sec('Aspectos a mejorar',o.debilidades)+sec('Observaciones',o.observaciones)+
-  '<div style="margin-top:30px;padding-top:8px;border-top:1px solid #e2e8f0;font-size:11px;color:#64748b;display:flex;justify-content:space-between"><span>Scout: '+esc(o.scout_nombre||uname())+'</span><span>'+(planOf().pdfLimpio?'Generado con Scoutear':'Generado con la versión gratuita de Scoutear')+'</span></div></div>';
+  '<div style="margin-top:30px;padding-top:8px;border-top:1px solid #e2e8f0;font-size:11px;color:#64748b;display:flex;justify-content:space-between"><span>Scout: '+esc(o.scout_nombre||uname())+'</span><span>'+(planOf().pdfLimpio?'Generado con ProjectScout':'Generado con la versión gratuita de ProjectScout')+'</span></div></div>';
 }
 async function pdfReport(o,p){
   if(!window.html2pdf)return toast('No se pudo cargar el generador de PDF. Revisá tu conexión.');
@@ -999,7 +999,7 @@ function icsDownload(id){
   const e=S.events.find(x=>x.id===id);if(!e)return;
   const r=evRange(e),t=s=>String(s||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
   const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
-  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Scoutear//ES','BEGIN:VEVENT','UID:'+e.id+'@scoutear','DTSTAMP:'+stamp,
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ProjectScout//ES','BEGIN:VEVENT','UID:'+e.id+'@projectscout','DTSTAMP:'+stamp,
    r.allday?'DTSTART;VALUE=DATE:'+r.s:'DTSTART:'+r.s, r.allday?'DTEND;VALUE=DATE:'+r.e:'DTEND:'+r.e,
    'SUMMARY:'+t(e.titulo),'DESCRIPTION:'+t(evText(e))].concat(e.lugar?['LOCATION:'+t(e.lugar)]:[]).concat(['END:VEVENT','END:VCALENDAR']);
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/calendar'}));a.download=(e.titulo||'evento').replace(/[\\/:*?"<>|]/g,'')+'.ics';a.click();
@@ -1095,7 +1095,7 @@ function planFeats(k){
    ['Informes, valuaciones y agenda ilimitados',1],
    ['Radar técnico-táctico y PDF con vista previa',1],
    ['Comparador de radares',p.comparar],
-   ['PDF sin marca de Scoutear',p.pdfLimpio],
+   ['PDF sin marca de ProjectScout',p.pdfLimpio],
    ['Soporte prioritario',!!p.soporte]
   ];
 }
@@ -1107,7 +1107,7 @@ function choosePlan(k){
   if(!isAdmin())return toast('Solo el admin del espacio puede cambiar el plan');
   const p=PLANES[k];
   if(CONTACT_URL){window.open(CONTACT_URL+(CONTACT_URL.startsWith('mailto:')?'?subject='+encodeURIComponent('Plan '+p.n+' - '+S.org.nombre):'?text='+encodeURIComponent('Hola! Quiero pasar el espacio "'+S.org.nombre+'" al plan '+p.n)),'_blank','noopener');return;}
-  modal('Cambiar al plan '+esc(p.n),'<p>El cobro automático todavía no está activado. Para pasar tu espacio <b>'+esc(S.org.nombre)+'</b> al plan <b>'+esc(p.n)+'</b>, contactá al equipo de Scoutear.</p>','<button class="btn" onclick="closeModal()">Entendido</button>');
+  modal('Cambiar al plan '+esc(p.n),'<p>El cobro automático todavía no está activado. Para pasar tu espacio <b>'+esc(S.org.nombre)+'</b> al plan <b>'+esc(p.n)+'</b>, contactá al equipo de ProjectScout.</p>','<button class="btn" onclick="closeModal()">Entendido</button>');
 }
 function vPlan(){
   const cur=planKey(),yr=planBill==='y';
@@ -1139,7 +1139,7 @@ const L_FEATS=[
  ['team','Equipos con roles','Sumá a los scouts del club con un código de invitación. Administradores y scouts, cada uno con su cuenta.']
 ];
 const L_FAQS=[
- ['¿Necesito instalar algo?','No. Scoutear funciona desde el navegador, en computadora y en celular.'],
+ ['¿Necesito instalar algo?','No. ProjectScout funciona desde el navegador, en computadora y en celular.'],
  ['¿Puedo probarlo gratis?','Sí. El plan Gratis no pide tarjeta e incluye hasta '+'{{FREEJ}}'+' jugadores y '+'{{FREEV}}'+' videos.'],
  ['¿Cómo suma un club a sus scouts?','El administrador comparte un código de invitación y cada scout crea su propia cuenta. Cada usuario puede tener una sola sesión activa.'],
  ['¿Mis datos son privados?','Cada espacio es independiente: solo lo ven los miembros de tu club o tu cuenta personal.'],
@@ -1153,7 +1153,7 @@ function renderLanding(){
     {name:'Jugador de ejemplo',color:'#2563a8',vals:{'Definición':8,'Primer toque':7,'Juego de espaldas':6,'Juego aéreo':5,'Desmarque':8,'Movimientos en el área':7.5,'Asociación':6.5,'Presión':6}},
     {name:'Promedio de la división',color:'#64748b',dash:1,vals:{'Definición':6,'Primer toque':6,'Juego de espaldas':6,'Juego aéreo':6,'Desmarque':6,'Movimientos en el área':6,'Asociación':6,'Presión':6}}
   ],'DEL',300);
-  $('l-offer').innerHTML=OFERTA.on?'<div class="l-offer"><span>🎁 <b>Oferta de lanzamiento:</b> '+OFERTA.txt+' · hasta el '+OFERTA.hasta+'.</span><a href="'+waLink('Hola! Quiero la oferta de lanzamiento de Scoutear')+'" target="_blank" rel="noopener">Quiero la oferta →</a></div>':'';
+  $('l-offer').innerHTML=OFERTA.on?'<div class="l-offer"><span>🎁 <b>Oferta de lanzamiento:</b> '+OFERTA.txt+' · hasta el '+OFERTA.hasta+'.</span><a href="'+waLink('Hola! Quiero la oferta de lanzamiento de ProjectScout')+'" target="_blank" rel="noopener">Quiero la oferta →</a></div>':'';
   $('l-plans').innerHTML=['free','pro','club'].map(k=>{
     const p=PLANES[k];
     return'<div class="card plan'+(p.rec?' rec':'')+'">'+(p.rec?'<span class="tag">Más elegido</span>':'')+'<h3>'+esc(p.n)+'</h3><div class="muted">'+esc(p.desc)+'</div><div class="price">'+(p.m===0?'$ 0':'$ '+p.m.toLocaleString('es-AR')+'<small> / mes</small>')+'</div>'+(p.m?'<div class="muted">o $ '+p.y.toLocaleString('es-AR')+' por año (2 meses gratis)</div>':'<div class="muted">&nbsp;</div>')+
@@ -1161,13 +1161,13 @@ function renderLanding(){
   }).join('');
 }
 const TERMINOS=[
- ['1. Quiénes somos y aceptación','Scoutear (el "Servicio") es una plataforma web de gestión de scouting de fútbol operada por '+LEGAL.titular+' (CUIT '+LEGAL.cuit+'), con domicilio en '+LEGAL.domicilio+' (el "Titular"). Al crear una cuenta y marcar la casilla de aceptación, o al usar el Servicio, declarás que leíste y aceptás estos Términos y Condiciones y la Política de Privacidad.'],
- ['2. El Servicio','Scoutear permite cargar jugadores, informes, radares de atributos, valuaciones, enlaces a videos y eventos de calendario, y trabajar en equipo dentro de un "espacio" (un club o una cuenta personal). Las funciones, los límites y los precios de cada plan se detallan en la sección "Plan" de la plataforma y pueden actualizarse.'],
+ ['1. Quiénes somos y aceptación','ProjectScout (el "Servicio") es una plataforma web de gestión de scouting de fútbol operada por '+LEGAL.titular+' (CUIT '+LEGAL.cuit+'), con domicilio en '+LEGAL.domicilio+' (el "Titular"). Al crear una cuenta y marcar la casilla de aceptación, o al usar el Servicio, declarás que leíste y aceptás estos Términos y Condiciones y la Política de Privacidad.'],
+ ['2. El Servicio','ProjectScout permite cargar jugadores, informes, radares de atributos, valuaciones, enlaces a videos y eventos de calendario, y trabajar en equipo dentro de un "espacio" (un club o una cuenta personal). Las funciones, los límites y los precios de cada plan se detallan en la sección "Plan" de la plataforma y pueden actualizarse.'],
  ['3. Cuenta y seguridad','La cuenta es personal e intransferible. Cada usuario puede tener una única sesión activa a la vez: si ingresás desde otro dispositivo, la sesión anterior se cierra. No podés compartir tu usuario y contraseña. Sos responsable de mantener tu contraseña en reserva y de la actividad realizada con tu cuenta. Debés brindar datos verdaderos y actualizados.'],
  ['4. Espacios, administradores y códigos de invitación','Quien crea un espacio es su administrador. El administrador es responsable de a quién entrega el código de invitación, de los roles de los miembros y de retirar a quien ya no deba tener acceso. Todos los miembros de un espacio pueden ver la información cargada en él; los scouts solo pueden modificar o eliminar lo que cargaron, y los administradores pueden eliminar cualquier registro del espacio.'],
  ['5. Planes, precios y pagos','Existe un plan Gratis y planes pagos, con precios en pesos argentinos (IVA no incluido salvo indicación en contrario), mensuales o anuales. El pago se coordina con el Titular por los medios que éste indique. El cambio de plan se aplica a un espacio una vez acreditado el pago. Los precios pueden modificarse con aviso previo de al menos 30 días; el nuevo precio rige desde el período siguiente. Podés cancelar cuando quieras; la cancelación rige al final del período ya pagado. Si el plan vence o se cancela, el espacio vuelve al plan Gratis: la información existente se conserva, pero no se podrán cargar nuevos registros por encima de los límites de ese plan. Se respetan los derechos que la Ley de Defensa del Consumidor reconoce a los consumidores, incluido el de revocación dentro de los 10 días corridos cuando corresponda.'],
  ['6. Tu contenido y datos de jugadores','Vos sos el responsable del contenido que cargás (datos, fotos, informes, valuaciones y enlaces). Declarás que tenés derecho a cargarlo y que cumplís la normativa de protección de datos personales aplicable. Muchos jugadores son menores de edad: cargá solo la información necesaria para tu tarea de scouting, contá con las autorizaciones que correspondan (por ejemplo, de sus clubes o representantes legales) y no cargues datos sensibles (como datos de salud, origen, religión u opiniones) salvo que tengas una base legal para hacerlo. Los videos se cargan como enlaces a plataformas de terceros (por ejemplo, YouTube) y se rigen por los términos de esas plataformas.'],
- ['7. Propiedad intelectual','Tu contenido sigue siendo tuyo. Nos otorgás una licencia limitada, no exclusiva, para almacenarlo, procesarlo y mostrarlo solo con el fin de prestarte el Servicio. El software, el diseño, la marca y los textos de Scoutear son del Titular y no pueden copiarse ni explotarse sin autorización.'],
+ ['7. Propiedad intelectual','Tu contenido sigue siendo tuyo. Nos otorgás una licencia limitada, no exclusiva, para almacenarlo, procesarlo y mostrarlo solo con el fin de prestarte el Servicio. El software, el diseño, la marca y los textos de ProjectScout son del Titular y no pueden copiarse ni explotarse sin autorización.'],
  ['8. Usos prohibidos','Está prohibido: compartir cuentas; usar el Servicio con fines ilícitos, para acosar, discriminar o vulnerar derechos de terceros; cargar contenido ilegal o que viole derechos de autor, imagen o privacidad; intentar acceder a información de otros espacios; vulnerar, sobrecargar o extraer de manera automatizada datos del Servicio; revender el acceso sin acuerdo previo.'],
  ['9. Disponibilidad y copias','Procuramos que el Servicio esté disponible y funcione correctamente, pero se brinda "tal como está", sin garantía de funcionamiento ininterrumpido o libre de errores. Pueden existir interrupciones por mantenimiento o por causas ajenas. Te recomendamos exportar periódicamente tus informes en PDF como respaldo propio.'],
  ['10. Limitación de responsabilidad','En la máxima medida permitida por la ley, el Titular no responde por daños indirectos, lucro cesante o pérdida de oportunidades, ni por decisiones deportivas, contractuales o económicas tomadas a partir de la información o las opiniones automáticas generadas en la plataforma, que son orientativas y no reemplazan el criterio profesional. Tampoco responde por el contenido cargado por los usuarios. La responsabilidad total del Titular frente a un usuario se limita, como máximo, a lo efectivamente abonado por el Servicio en los 3 meses anteriores al hecho que originó el reclamo.'],
