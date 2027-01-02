@@ -582,22 +582,35 @@ const PF=[
  {k:'clubes_previos',l:'Clubes previos',t:'clubes'},
  {k:'notas',l:'Notas',t:'textarea',full:1}
 ];
-let pf={q:'',prio:'',pos:'',div:''};
+let pf={q:'',prio:'',pos:'',div:'',pais:'',grp:true};
+const divPais=d=>{const g=DIV_GROUPS.find(x=>x.o.includes(d));return g?g.g:''};
 function vJugadores(){
   $('main').innerHTML=head('Jugadores','<button class="btn btn-ghost" onclick="exportCSV()">Exportar CSV</button><button class="btn" onclick="playerForm()">+ Nuevo jugador</button>')+
   '<div class="row" style="margin-bottom:14px"><input id="pf-q" placeholder="Buscar por nombre o club..." style="max-width:260px" value="'+esc(pf.q)+'" oninput="pf.q=this.value;renderPlayers()">'+
   '<select id="pf-prio" style="max-width:160px" onchange="pf.prio=this.value;renderPlayers()"><option value="">Prioridad: todas</option>'+PRIORIDADES.map(p=>'<option value="'+p[0]+'"'+(pf.prio===p[0]?' selected':'')+'>'+p[1]+'</option>').join('')+'</select>'+
   '<select style="max-width:140px" onchange="pf.pos=this.value;renderPlayers()"><option value="">Posición: todas</option>'+POSICIONES.map(p=>'<option'+(pf.pos===p?' selected':'')+'>'+p+'</option>').join('')+'</select>'+
-  '<select style="max-width:190px" onchange="pf.div=this.value;renderPlayers()"><option value="">División: todas</option>'+optsHtml(DIV_GROUPS,pf.div)+'</select></div><div id="plist"></div>';
+  '<select style="max-width:170px" onchange="pf.pais=this.value;pf.div=\'\';vJugadores()"><option value="">País: todos</option>'+DIV_GROUPS.map(g=>'<option'+(pf.pais===g.g?' selected':'')+'>'+esc(g.g)+'</option>').join('')+'</select>'+
+  '<select style="max-width:210px" onchange="pf.div=this.value;renderPlayers()"><option value="">Liga: todas</option>'+optsHtml(pf.pais?DIV_GROUPS.filter(g=>g.g===pf.pais):DIV_GROUPS,pf.div)+'</select>'+
+  '<label style="display:flex;gap:7px;align-items:center;margin:0;text-transform:none;font-size:.85rem;letter-spacing:0;font-weight:600;color:var(--tx)"><input type="checkbox" style="width:auto" '+(pf.grp?'checked':'')+' onchange="pf.grp=this.checked;renderPlayers()"> Agrupar por liga</label></div><div id="plist"></div>';
   renderPlayers();
 }
-function filteredPlayers(){const q=pf.q.toLowerCase();return S.players.filter(p=>(!q||(p.nombre+' '+(p.club||'')).toLowerCase().includes(q))&&(!pf.prio||p.prioridad===pf.prio)&&(!pf.pos||p.posicion===pf.pos||p.posicion_sec===pf.pos)&&(!pf.div||p.division===pf.div));}
+function filteredPlayers(){const q=pf.q.toLowerCase();return S.players.filter(p=>(!q||(p.nombre+' '+(p.club||'')).toLowerCase().includes(q))&&(!pf.prio||p.prioridad===pf.prio)&&(!pf.pos||p.posicion===pf.pos||p.posicion_sec===pf.pos)&&(!pf.div||p.division===pf.div)&&(!pf.pais||divPais(p.division)===pf.pais));}
 function lastVal(id){return S.vals.filter(v=>v.player_id===id)[0];}
+function playerCardHtml(p){
+  const lv=lastVal(p.id),rs=S.reports.filter(r=>r.player_id===p.id);const avg=rs.length?(rs.reduce((a,r)=>a+Number(r.calificacion||0),0)/rs.length).toFixed(1):'';
+  return'<div class="card pcard" onclick="playerDetail(\''+p.id+'\')"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:10px">'+avatar(p,46)+'<div><h3>'+esc(p.nombre)+'</h3><div class="muted">'+esc(p.posicion||'-')+(p.posicion_sec?' / '+esc(p.posicion_sec):'')+' · '+(age(p.fecha_nacimiento)?age(p.fecha_nacimiento)+' años':'-')+'</div><div class="muted">'+esc(p.club||'Sin club')+(p.division&&!pf.grp?' · '+esc(p.division):'')+'</div></div></div><span class="badge b-'+p.prioridad+'">'+lbl(PRIORIDADES,p.prioridad)+'</span></div>'+
+   '<div class="row muted" style="margin-top:10px;gap:14px"><span>📋 '+rs.length+'</span>'+(avg?'<span>⭐ '+avg+'</span>':'')+(lv?'<span>💰 '+money(lv.valor,lv.moneda)+'</span>':'')+'</div></div>';
+}
 function renderPlayers(){
   const l=filteredPlayers();
-  $('plist').innerHTML=l.length?'<div class="grid">'+l.map(p=>{const lv=lastVal(p.id),rs=S.reports.filter(r=>r.player_id===p.id);const avg=rs.length?(rs.reduce((a,r)=>a+Number(r.calificacion||0),0)/rs.length).toFixed(1):'';
-   return'<div class="card pcard" onclick="playerDetail(\''+p.id+'\')"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:10px">'+avatar(p,46)+'<div><h3>'+esc(p.nombre)+'</h3><div class="muted">'+esc(p.posicion||'-')+(p.posicion_sec?' / '+esc(p.posicion_sec):'')+' · '+(age(p.fecha_nacimiento)?age(p.fecha_nacimiento)+' años':'-')+'</div><div class="muted">'+esc(p.club||'Sin club')+(p.division?' · '+esc(p.division):'')+'</div></div></div><span class="badge b-'+p.prioridad+'">'+lbl(PRIORIDADES,p.prioridad)+'</span></div>'+
-   '<div class="row muted" style="margin-top:10px;gap:14px"><span>📋 '+rs.length+'</span>'+(avg?'<span>⭐ '+avg+'</span>':'')+(lv?'<span>💰 '+money(lv.valor,lv.moneda)+'</span>':'')+'</div></div>';}).join('')+'</div>':empty('👤','No hay jugadores. Agregá el primero con "+ Nuevo jugador".');
+  if(!l.length){$('plist').innerHTML=empty('👤','No hay jugadores con esos filtros. Agregá el primero con "+ Nuevo jugador".');return;}
+  if(!pf.grp){$('plist').innerHTML='<div class="grid">'+l.map(playerCardHtml).join('')+'</div>';return;}
+  const by={};l.forEach(p=>{const k=p.division||'';(by[k]=by[k]||[]).push(p);});
+  const keys=Object.keys(by).sort((a,b)=>{if(!a)return 1;if(!b)return -1;const ia=DIVISIONES.indexOf(a),ib=DIVISIONES.indexOf(b);return(ia<0?999:ia)-(ib<0?999:ib);});
+  $('plist').innerHTML=keys.map(k=>{
+    const pais=k?divPais(k):'';
+    return'<h3 class="sec" style="margin-top:22px;display:flex;align-items:center;gap:8px">'+(k?esc(k):'Sin liga cargada')+(pais&&pais!=='Otras'&&!k.startsWith(pais)?'<span class="badge">'+esc(pais)+'</span>':'')+'<span class="muted" style="text-transform:none;letter-spacing:0;font-weight:500">· '+by[k].length+' jugador'+(by[k].length>1?'es':'')+'</span></h3><div class="grid">'+by[k].map(playerCardHtml).join('')+'</div>';
+  }).join('');
 }
 function playerForm(id){
   const p=id?S.players.find(x=>x.id===id):null;
